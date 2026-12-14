@@ -771,6 +771,13 @@
       FR.funnel.map((f, i) => '<li' + (f.left === 0 ? ' class="zero"' : "") + "><span>" + (i ? L.esc(L.t("finder.funnel.plus")) : "") + L.esc(f.label) + (f.unknown ? " <small>" + L.esc(L.t("finder.funnel.unk", { n: f.unknown })) + "</small>" : "") + "</span><b>" + L.digits(f.left) + '</b><span class="bar" style="width:' + Math.max(1, Math.round(f.left / max * 100)) + '%"></span></li>').join("") + "</ol></details>" +
       (gains.length ? '<div class="relax" role="group" aria-label="' + L.esc(L.t("finder.relax.group")) + '">' + gains.map((g) => '<button class="btn btn-outline" type="button" data-relax="' + L.esc(g.id) + '" title="' + L.esc(L.t("finder.relax.title")) + '"><span>' + L.esc(L.t(g.gain === 1 ? "finder.relax.one" : "finder.relax.many", { label: g.label, n: g.gain })) + "</span></button>").join("") + "</div>" : "");
   }
+  /** Switch the finder on with a preset. A preset that names a list order (the valley one: newest posted first) sets it, and it then counts as chosen, so the finder does not switch to 'best fit'. */
+  function usePreset(id) {
+    S.profile = F.applyPreset(id, FLAGS); S.fon = true; store.set("jagga.fon", true);
+    const pre = F.PRESETS.filter((x) => x.id === id)[0];
+    if (pre && pre.sort) { S.f.sort = pre.sort; S.sortTouched = true; writeUI(); }
+    return !!(pre && pre.sort);
+  }
   function finderChanged(structural) {
     saveProfile(); recomputeFinder();
     if (structural) renderFinderForm(); else renderFinderSummary();
@@ -825,7 +832,7 @@
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       const d = b.dataset;
-      if (d.preset) { S.profile = F.applyPreset(d.preset, FLAGS); S.fon = true; store.set("jagga.fon", true); finderChanged(true); }
+      if (d.preset) { usePreset(d.preset); finderChanged(true); }
       else if (d.fclear) { S.profile = F.ensureRows(F.defaultProfile(), FLAGS); finderChanged(true); }
       else if (d.tier) { S.tiers[d.tier] = !S.tiers[d.tier]; renderFinderSummary(); S.shown = PAGE; renderList(); }
       else if (d.relax) { S.profile.rows[d.relax].must = false; finderChanged(true); }
@@ -924,7 +931,7 @@
       const d = b.dataset;
       if (d.pkback) closePicks();
       else if (d.pkbuild) openFinder();
-      else if (d.pkpreset) { S.profile = F.applyPreset(d.pkpreset, FLAGS); S.fon = true; store.set("jagga.fon", true); finderChanged(true); if (!S.sortTouched) { S.f.sort = "fit"; writeUI(); } renderPicks(); }
+      else if (d.pkpreset) { const ordered = usePreset(d.pkpreset); finderChanged(true); if (!ordered && !S.sortTouched) { S.f.sort = "fit"; writeUI(); } renderPicks(); }
       else if (d.pkmore) { S.picksN = (S.picksN || 12) + 12; const y = window.scrollY; renderPicks(); window.scrollTo(0, y); }
       else if (d.pkcopy) { pushHash(); copyLink(root.querySelector(".pk-copied")); }
       else if (d.pkkml) { const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, ""); downloadKML(picksShown(), L.t("earth.doc.sl", { d: stamp }), "jaggasignal-shortlist-" + stamp + ".kml", false); }
@@ -1071,6 +1078,7 @@
     if (!store.get("jagga.welcomed", false) && !hashState(BOOT) && !/(?:^|&)(fp=|picks(?:&|$))/.test(BOOT)) $("welcome").hidden = false;
     $("welcomeOk").addEventListener("click", () => { $("welcome").hidden = true; store.set("jagga.welcomed", true); });
     $("btnReset").addEventListener("click", resetFilters);
+    $("btnValley").addEventListener("click", () => { usePreset("valley"); finderChanged(false); if (!$("finder").hidden) renderFinderForm(); });          // one click: the valley, up to Rs 1.6 crore for the whole plot, newest posted first
     $("brand").addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); goHome(); });
     $("btnPicks").addEventListener("click", () => (S.picks ? closePicks() : showPicks())); $("tabPicks").addEventListener("click", () => (S.picks ? closePicks() : showPicks()));
     $("activeChips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.clear) clearChip(b.dataset.clear); else if (b.dataset.clearall) resetFilters(); else if (b.dataset.showdups) { S.f.dups = true; writeUI(); refresh(); } });

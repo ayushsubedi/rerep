@@ -207,19 +207,22 @@
   }
 
   // -- presets: generic starting points (nobody's personal profile) ----------------------------------------------------------------------
-  const preset = function (id, rows) { return { id: id, get label() { return t("finder.preset." + id + ".label"); }, get blurb() { return t("finder.preset." + id + ".blurb"); }, rows: rows }; };
+  // `sort`: the list order the preset asks for ('new' = newest posted first); without one the finder's own 'best fit' order is used.
+  const preset = function (id, rows, sort) { return { id: id, get label() { return t("finder.preset." + id + ".label"); }, get blurb() { return t("finder.preset." + id + ".blurb"); }, rows: rows, sort: sort || null }; };
   const PRESETS = [
     preset("hill", { size: { on: true, must: true, min: 1, max: "", unit: "ropani" }, road: { on: true, must: true, min: 10 }, hills: { on: true, must: true, min: 700, max: "" },
                      flag_view: { on: true, must: false }, flag_farm: { on: true, must: false }, flag_water: { on: true, must: false } }),
     preset("house", { size: { on: true, must: true, min: 3, max: 10, unit: "aana" }, road: { on: true, must: true, min: 13 }, city: { on: true, must: true, km: 15 },
                       flag_flat: { on: true, must: false }, flag_paved: { on: true, must: false } }),
-    preset("value", { value: { on: true, must: true, pct: 25 }, trust: { on: true, must: true }, fresh: { on: true, must: false, days: 180 } })
+    preset("value", { value: { on: true, must: true, pct: 25 }, trust: { on: true, must: true }, fresh: { on: true, must: false, days: 180 } }),
+    // the owner's request (2026-12-14): the Kathmandu valley (its three districts), the WHOLE plot at Rs 1.6 crore or less, newest posted first. An ad with no total (a rate and no readable area) is 'possible'.
+    preset("valley", { where: { on: true, must: true, dis: ["np-d-kathmandu", "np-d-lalitpur", "np-d-bhaktapur"] }, budget: { on: true, must: true, total: 16000000, pmax: "", punit: "aana" } }, "new")
   ];
   function applyPreset(id, flags) {
     const p = ensureRows(defaultProfile(), flags), pre = PRESETS.filter(function (x) { return x.id === id; })[0];
     if (!pre) return p;
     p.name = pre.label;
-    Object.keys(pre.rows).forEach(function (k) { if (p.rows[k]) Object.assign(p.rows[k], pre.rows[k]); });
+    Object.keys(pre.rows).forEach(function (k) { if (p.rows[k]) Object.assign(p.rows[k], JSON.parse(JSON.stringify(pre.rows[k]))); });          // a copy: editing the finder afterwards must not change the preset
     return p;
   }
 
