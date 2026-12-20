@@ -214,7 +214,7 @@
                      flag_view: { on: true, must: false }, flag_farm: { on: true, must: false }, flag_water: { on: true, must: false } }),
     preset("house", { size: { on: true, must: true, min: 3, max: 10, unit: "aana" }, road: { on: true, must: true, min: 13 }, city: { on: true, must: true, km: 15 },
                       flag_flat: { on: true, must: false }, flag_paved: { on: true, must: false } }),
-    preset("value", { value: { on: true, must: true, pct: 25 }, trust: { on: true, must: true }, fresh: { on: true, must: false, days: 180 } }),
+    preset("value", { value: { on: true, must: true, pct: 25 }, trust: { on: true, must: true }, fresh: { on: true, must: false, days: 30 } }),
     // the owner's request (2026-12-14): the Kathmandu valley (its three districts), the WHOLE plot at Rs 1.6 crore or less, newest posted first. An ad with no total (a rate and no readable area) is 'possible'.
     preset("valley", { where: { on: true, must: true, dis: ["np-d-kathmandu", "np-d-lalitpur", "np-d-bhaktapur"] }, budget: { on: true, must: true, total: 16000000, pmax: "", punit: "aana" } }, "new")
   ];

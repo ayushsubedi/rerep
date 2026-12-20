@@ -45,7 +45,10 @@
     document.title = L.t("ui.page.title");
     document.querySelectorAll("#fUnit option").forEach((o) => { o.textContent = L.t("ui.per", { unit: L.t("unit." + o.value) }); });
     document.querySelectorAll("#fAunit option").forEach((o) => { o.textContent = L.t("unit." + o.value); });
-    const AGE = { "": ["ui.age.any"], 7: ["ui.age.days", 7], 30: ["ui.age.days", 30], 90: ["ui.age.months", 3], 180: ["ui.age.months", 6], 365: ["ui.age.year"] };
+  }
+  /** The 'Posted' choices, in both languages: the default is the whole list, which holds only ads posted in the last `max_age_months` (shown.py); data from before that rule has no cutoff. */
+  function ageLabels() {
+    const m = D.meta.max_age_months, AGE = { "": m ? ["ui.age.months", m] : ["ui.age.any"], 7: ["ui.age.days", 7], 30: ["ui.age.days", 30] };
     document.querySelectorAll("#fAge option").forEach((o) => { const a = AGE[o.value]; if (a) o.textContent = L.t(a[0], { n: a[1] }); });
   }
   /** Each button shows the OTHER choice, in its own script; choosing saves it and reloads (the address, saved plots and notes all survive a reload). */
@@ -503,7 +506,7 @@
   /** How old the data is, said where the reader is deciding how far to trust the page. */
   function dataAgeHTML(m) {
     const f = L.freshness(m.refresh, new Date());
-    return '<h3 class="sec">' + L.esc(L.t("age.h")) + "</h3><p>" + (f ? L.esc(f.text) + L.esc(L.t("age.counted")) : "") + L.esc(L.t("age.p2", { built: L.digits(m.built_at) })) + "</p>";
+    return '<h3 class="sec">' + L.esc(L.t("age.h")) + "</h3><p>" + (f ? L.esc(f.text) + L.esc(L.t("age.counted")) : "") + L.esc(L.t("age.p2", { built: L.digits(m.built_at) })) + (m.max_age_months ? " " + L.esc(L.t("age.cut", { n: m.max_age_months })) : "") + "</p>";
   }
   function aboutHTML() {
     const m = D.meta;
@@ -962,8 +965,8 @@
     const ask = (c) => !c ? '<span class="dim">' + L.esc(L.t("guide.none")) + "</span>" : c.thin ? '<span class="dim">' + L.esc(L.t(c.n === 1 ? "guide.thin.one" : "guide.thin.many", { c: c.text, n: c.n })) + "</span>"
       : "<b>" + L.esc(c.text) + "</b><br><small>" + L.esc(L.t("guide.cell", { range: c.range, n: c.n })) + "</small>";
     const dl = (k) => ' data-label="' + L.esc(L.t(k)) + '"';
-    return '<div class="tbl-wrap"><table class="guide"><thead><tr><th>' + L.esc(L.t("guide.th.place")) + "</th><th>" + L.esc(L.t("guide.th.recent", { unit: UNIT_LABEL[S.f.unit] })) + "</th><th>" + L.esc(L.t("guide.th.any")) + "</th><th>" + L.esc(L.t("guide.th.govt")) + "</th><th></th></tr></thead><tbody>" +
-      rows.map((r) => "<tr><td" + dl("guide.th.place") + ">" + L.esc(r.label) + "</td><td" + dl("guide.dl.recent") + ">" + ask(r.recent) + "</td><td" + dl("guide.th.any") + ">" + ask(r.any) + "</td>" +
+    return '<div class="tbl-wrap"><table class="guide"><thead><tr><th>' + L.esc(L.t("guide.th.place")) + "</th><th>" + L.esc(L.t("guide.th.recent", { unit: UNIT_LABEL[S.f.unit] })) + "</th><th>" + L.esc(L.t("guide.th.govt")) + "</th><th></th></tr></thead><tbody>" +
+      rows.map((r) => "<tr><td" + dl("guide.th.place") + ">" + L.esc(r.label) + "</td><td" + dl("guide.dl.recent") + ">" + ask(r.recent) + "</td>" +
         "<td" + dl("guide.dl.govt") + ">" + (r.govt ? "<b>" + L.esc(r.govt.text) + "</b><br><small>" + L.esc(L.t(r.govt.n === 1 ? "guide.govt.one" : "guide.govt.many", { fy: r.govt.fy, n: r.govt.n })) + ' · <a class="src" href="' + L.esc(L.safeUrl(r.govt.url)) + '" target="_blank" rel="noopener noreferrer">' + L.esc(r.govt.source) + " ↗</a></small>" : '<span class="dim">' + L.esc(L.t("guide.notloaded")) + "</span>") + "</td>" +
         '<td><button class="btn btn-ghost" type="button" data-gshow="' + L.esc(r.id) + '"><span>' + L.esc(L.t("guide.show")) + "</span></button></td></tr>").join("") + "</tbody></table></div>";
   }
@@ -978,7 +981,7 @@
   }
   function guideHTML() {
     const g = window.JAGGA_GUIDE, opt = (v, label, cur) => '<option value="' + v + '"' + (v === cur ? " selected" : "") + ">" + label + "</option>";
-    return "<p>" + L.t("guide.intro", { n: g.n_asks, r: g.n_recent }) + "</p>" +
+    return "<p>" + L.t("guide.intro", { n: g.n_asks }) + "</p>" +
       '<div class="gctl"><label class="chip"><span class="lbl">' + L.esc(L.t("guide.l.plots")) + '</span><select data-g="size" aria-label="' + L.esc(L.t("guide.l.size")) + '">' + opt("all", L.esc(L.t("guide.o.all")), GS.size) + opt("small", L.esc(L.t("guide.o.small", { n: g.small_max_aana })), GS.size) + "</select></label>" +
       '<label class="chip"><span class="lbl">' + L.esc(L.t("guide.l.priceper")) + '</span><select data-g="unit" aria-label="' + L.esc(L.t("ui.priceunit")) + '">' + ["aana", "ropani", "kattha", "dhur", "bigha", "sqft", "sqm"].map((u) => opt(u, UNIT_LABEL[u], S.f.unit)).join("") + "</select></label>" +
       '<label class="chip"><span class="lbl">' + L.esc(L.t("ui.sort")) + '</span><select data-g="sort" aria-label="' + L.esc(L.t("guide.l.sortplaces")) + '">' + opt("n", L.esc(L.t("guide.o.n")), GS.sort) + opt("high", L.esc(L.t("guide.o.high")), GS.sort) + opt("low", L.esc(L.t("guide.o.low")), GS.sort) + opt("name", L.esc(L.t("guide.o.name")), GS.sort) + "</select></label>" +
@@ -1035,7 +1038,7 @@
   }
 
   function init() {
-    applyStatic(); initLangButtons();
+    applyStatic(); ageLabels(); initLangButtons();
     D.meta.districts.forEach((d) => $("fDis").insertAdjacentHTML("beforeend", '<option value="' + L.esc(d.district_id) + '">' + L.esc(d.district) + " (" + L.digits(d.n) + ")</option>"));
     D.meta.sources.forEach((s) => $("fSrc").insertAdjacentHTML("beforeend", '<option value="' + L.esc(s.source) + '">' + L.esc(s.source) + " (" + L.digits(s.n) + ")</option>"));
     const cuts = D.listings.filter((l) => L.isCut(l)).length;     // honest filter: no genuine seller price cut observed yet => say so
