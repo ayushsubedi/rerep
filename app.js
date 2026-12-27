@@ -439,7 +439,7 @@
       '<h3 class="sec">' + L.esc(L.t("drawer.numbers")) + '</h3><dl class="kv"><dt>' + L.esc(L.t("kv.total")) + "</dt><dd>" + L.esc(l.tot ? L.fmtMoney(l.tot) : l.ms ? L.t("kv.total.depends") : L.t("kv.na")) + "</dd><dt>" + L.esc(L.t("kv.area")) + "</dt><dd>" + L.esc(areaText(l)) + "</dd>" +
       (l.p != null ? per : "") + "<dt>" + L.esc(L.t("kv.place")) + "</dt><dd>" + L.esc(placeText(l)) + L.esc(approx) + "</dd>" +
       (l.po ? "<dt>" + L.esc(L.t("kv.dated")) + "</dt><dd>" + L.esc(L.digits(l.po)) + "</dd>" : "") + (l.fac ? "<dt>" + L.esc(L.t("kv.facing")) + "</dt><dd>" + L.esc(l.fac) + "</dd>" : "") +
-      "<dt>" + L.esc(L.t("kv.first")) + "</dt><dd>" + L.esc(L.digits(l.fs || "?")) + "</dd><dt>" + L.esc(L.t("kv.last")) + "</dt><dd>" + L.esc(L.digits(l.ls || "?")) + "</dd></dl>" + earthBlock(l) + neverRemoves(l) +
+      "<dt>" + L.esc(L.t("kv.first")) + "</dt><dd>" + L.esc(L.digits(l.fs || "?")) + "</dd><dt>" + L.esc(L.t("kv.last")) + "</dt><dd>" + L.esc(L.digits(l.ls || "?")) + "</dd></dl>" + earthBlock(l) + sellerBlock(l) + neverRemoves(l) +
       finderCheck(l) +
       '<h3 class="sec">' + L.esc(L.t("drawer.evidence")) + ' <small class="foot">' + L.esc(L.t("drawer.evidence.note")) + '</small></h3><ul class="factors">' + ok + no + "</ul>" +
       (dt.ask && dt.ask.length ? '<details class="ask"><summary>' + L.esc(L.t("drawer.ask", { n: dt.ask.length })) + "</summary><ol class=\"factors\">" + L.askHTML(dt.ask) + "</ol></details>" : "") +
@@ -595,6 +595,19 @@
       '<button class="btn btn-outline" type="button" data-kml="' + l.id + '"><span>' + L.esc(L.t("earth.kml")) + "</span></button> " +
       '<button class="btn btn-ghost" type="button" data-coords="' + l.id + '"><span>' + L.esc(L.t("earth.coords")) + '</span></button> <span class="earth-msg" id="dEarthMsg" role="status"></span>' +
       '<small class="earth-note">' + L.esc(L.earthNote(l) + L.t("earth.help")) + "</small></p>";
+  }
+  /** A ready first message to the seller. The number itself stays on the original ad: this site republishes no contact details. */
+  function sellerBlock(l) {
+    const ref = L.plotRef(l);
+    return '<h3 class="sec">' + L.esc(L.t("wa.h")) + '</h3><p class="wa-text" id="dWaText">' + L.esc(L.sellerMessage(l)) + '</p><p class="wa"><a class="btn btn-outline" href="' + L.esc(L.waUrl(l)) +
+      '" target="_blank" rel="noopener noreferrer"><span>' + L.esc(L.t("wa.open")) + '</span></a> <button class="btn btn-outline" type="button" data-wacopy="' + l.id + '"><span>' + L.esc(L.t("wa.copy")) +
+      '</span></button> <a class="btn btn-ghost" href="' + L.esc(L.safeUrl(l.url)) + '" target="_blank" rel="noopener noreferrer"><span>' + L.esc(L.t("wa.number")) + '</span></a> <span class="earth-msg" id="dWaMsg" role="status"></span>' +
+      '<small class="earth-note">' + L.esc((ref ? L.t("wa.ref", { ref: ref }) + " " : "") + L.t("wa.help")) + "</small></p>";
+  }
+  function copyMessage(l, where) {
+    const txt = L.sellerMessage(l), done = () => { where.textContent = L.t("wa.copied"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => window.prompt(L.t("wa.prompt"), txt));
+    else window.prompt(L.t("wa.prompt"), txt);
   }
   function copyCoords(l, where) {
     const txt = L.coordsText(l), done = () => { where.textContent = L.t("earth.copied", { c: L.digits(txt) }); };
@@ -1115,9 +1128,10 @@
       else if (!$("drawer").hidden) closeDrawer();
     });
     document.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-star],[data-cmp],[data-open],[data-showmap],[data-kml],[data-coords],[data-cov],[data-export],.card"); if (!t) return;
+      const t = e.target.closest("[data-star],[data-cmp],[data-open],[data-showmap],[data-kml],[data-coords],[data-wacopy],[data-cov],[data-export],.card"); if (!t) return;
       if (t.dataset.cmp) { e.stopPropagation(); toggleCompare(t.dataset.cmp); }
       else if (t.dataset.kml) { const l = byId.get(t.dataset.kml); if (l) downloadKML([l], niceName(l), "jaggasignal-plot-" + l.id + ".kml", true); }
+      else if (t.dataset.wacopy) { const l = byId.get(t.dataset.wacopy); if (l) copyMessage(l, $("dWaMsg")); }
       else if (t.dataset.coords) { const l = byId.get(t.dataset.coords); if (l) copyCoords(l, $("dEarthMsg")); }
       else if (t.dataset.star) { e.stopPropagation(); toggleWatch(t.dataset.star); }
       else if (t.dataset.open) { closeModal(true); openDrawer(t.dataset.open, false); }

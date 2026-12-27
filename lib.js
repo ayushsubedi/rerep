@@ -434,6 +434,20 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   /** Only http(s) links may be rendered as hrefs: data comes from scraped sources. */
+  /** The plot's own number at its portal, read from the ad's address (or `ref`, a code the ad prints), so a seller can find the ad. "" when the portal has none. */
+  const REF_IN_URL = { gharghaderi: /\/land\/(\d+)-/, gharbazar: /\/property\/(GB-\d+)/, nepalhomes: /-(NH\d+)\/?$/, basobaas: /-(\d{4,6})\/?$/ };
+  function plotRef(l) {
+    if (l.ref) return l.ref;
+    const re = REF_IN_URL[l.src], m = re ? re.exec(l.url || "") : null;
+    return !m ? "" : /^\d/.test(m[1]) ? l.src + " " + m[1] : m[1];
+  }
+  /** A first message to the seller. Without a plot number the ad's own title names the plot. Never holds a phone number: the site has none. */
+  function sellerMessage(l) {
+    const cut = function (s) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > 80 ? s.slice(0, 79).trim() + "…" : s; };
+    return t("wa.text", { ref: plotRef(l) || '"' + cut(niceTitle(l.t)) + '"', place: cut(l.loc) || [l.pal, l.dis].filter(Boolean).join(", ") });
+  }
+  /** WhatsApp with the message filled in and NO recipient: the visitor picks the chat, and nothing is sent until they press send. */
+  function waUrl(l) { return "https://wa.me/?text=" + encodeURIComponent(sellerMessage(l)); }
   function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : "#"; }
 
   // -- 'before you pay' list (verify.py builds the items; this only renders them) ----------------------------------------------
@@ -473,5 +487,5 @@
     return out;
   }
 
-  return { FORMAT, t, msg, factor, msText, setLang, getLang, flagLabel, digits, nfmt, toAscii, catalogs, askHTML, histogram, unitTable, perUnit, toPps, fmtMoney, areaNotation, areaPlain, niceTitle, relTime, whenText, compsPlain, glance, freshness, accuracyView, guideRows, daysSince, isNewAd, postedSince, isCut, compsLabel, filter, sort, toHash, parseHash, toCSV, toGeoJSON, toKML, hasPoint, earthUrl, earthNote, coordsText, esc, safeUrl, snapOf, makeBackup, parseBackup, multiSize };
+  return { FORMAT, t, msg, factor, msText, setLang, getLang, flagLabel, digits, nfmt, toAscii, catalogs, askHTML, histogram, unitTable, perUnit, toPps, fmtMoney, areaNotation, areaPlain, niceTitle, relTime, whenText, compsPlain, glance, freshness, accuracyView, guideRows, daysSince, isNewAd, postedSince, isCut, compsLabel, filter, sort, toHash, parseHash, toCSV, toGeoJSON, toKML, hasPoint, earthUrl, earthNote, coordsText, plotRef, sellerMessage, waUrl, esc, safeUrl, snapOf, makeBackup, parseBackup, multiSize };
 });

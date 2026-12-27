@@ -128,9 +128,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tag.weak { background: transparent; border-style: dashed; border-color: var(--line-strong); color: var(--ink-3); font-weight: 500; }
 .more { text-align: center; padding: 20px 0; }
 .btn[hidden] { display: none; }
-.earth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.earth, .wa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 .earth-note { flex-basis: 100%; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .earth-msg { font-size: 14px; color: var(--good); }
+.wa-text { margin: 0 0 8px; padding: 8px 12px; border-left: 3px solid var(--good); overflow-wrap: anywhere; }
 .foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
 .empty { padding: 32px 18px; border: 1px dashed var(--line-strong); border-radius: var(--r); text-align: center; color: var(--ink-2); background: var(--surface); }
 .empty .btn { margin: 8px 6px 0 0; }
